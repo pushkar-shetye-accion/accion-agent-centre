@@ -1,10 +1,14 @@
+import { existsSync } from 'node:fs'
 import { cp } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 // node-pty loads its native binary with a dynamic require that Nitro's
-// file tracer cannot follow, so the production bundle ships the JS without
-// pty.node. Copy the host prebuild in after the server is written.
-const ptyPrebuild = `prebuilds/${process.platform}-${process.arch}`
+// file tracer cannot follow. macOS and Windows ship a prebuild. Linux is
+// compiled into build/Release. Copy whichever is present into the server output.
+const ptyNativeDirs = [
+  `prebuilds/${process.platform}-${process.arch}`,
+  'build/Release',
+]
 
 export default defineNuxtConfig({
   modules: ['@nuxt/ui'],
@@ -37,9 +41,18 @@ export default defineNuxtConfig({
     hooks: {
       async compiled(nitro) {
         if (nitro.options.dev) return
-        const src = resolve(nitro.options.rootDir, 'node_modules/node-pty', ptyPrebuild)
-        const dest = resolve(nitro.options.output.serverDir, 'node_modules/node-pty', ptyPrebuild)
-        await cp(src, dest, { recursive: true, force: true })
+        const root = resolve(nitro.options.rootDir, 'node_modules/node-pty')
+        const copied: string[] = []
+        for (const rel of ptyNativeDirs) {
+          const src = resolve(root, rel)
+          if (!existsSync(src)) continue
+          const dest = resolve(nitro.options.output.serverDir, 'node_modules/node-pty', rel)
+          await cp(src, dest, { recursive: true, force: true })
+          copied.push(rel)
+        }
+        if (copied.length === 0) {
+          throw new Error(`node-pty has no native binary in ${root}. On Linux, compile it before bun run build.`)
+        }
       },
     },
   },
