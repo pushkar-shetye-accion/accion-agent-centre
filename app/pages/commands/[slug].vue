@@ -2,6 +2,10 @@
 import type { Command, CommandFrontmatter } from '~/types'
 import InstructionEditor from '~/components/studio/InstructionEditor.vue'
 
+definePageMeta({
+  key: route => route.fullPath,
+})
+
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -81,6 +85,25 @@ async function save() {
   }
 }
 
+async function renameCommand(next: string) {
+  const tools = allowedToolsStr.value
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean)
+  const updated = await update(slug, {
+    frontmatter: {
+      ...frontmatter.value,
+      name: next,
+      'allowed-tools': tools.length > 0 ? tools : undefined,
+    },
+    body: body.value,
+  })
+  command.value = updated
+  frontmatter.value = { ...frontmatter.value, name: next }
+  clearDraft()
+  if (updated.slug !== slug) await router.push(`/commands/${updated.slug}`)
+}
+
 const showDeleteConfirm = ref(false)
 
 async function deleteCommand() {
@@ -157,6 +180,13 @@ useUnsavedChanges(isDirty)
           color="neutral"
           title="Open in Finder"
           @click="reveal(command.filePath)"
+        />
+        <RenameButton
+          appearance="label"
+          :label="frontmatter.name || 'Command'"
+          kind="command"
+          detail="The command file is renamed. Agents that call the old name keep that reference."
+          :action="renameCommand"
         />
         <UButton
           label="Delete"

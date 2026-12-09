@@ -20,6 +20,10 @@ async function onAddServer(payload: any) {
   }
 }
 
+async function renameMcp(server: (typeof servers.value)[number], next: string) {
+  await addServer({ ...server, name: next, oldName: server.name }, { quiet: true })
+}
+
 function testServer(name: string) {
   isPanelOpen.value = true
   pendingInput.value = `Can you show me the tools provided by the ${name} MCP server?`
@@ -92,7 +96,19 @@ function testServer(name: string) {
               </div>
             </div>
             
-            <div class="flex items-center gap-2" @click.prevent>
+            <div class="flex items-center gap-1" @click.prevent>
+              <RenameButton
+                :label="server.name"
+                kind="MCP server"
+                detail="The server keeps its command and settings."
+                :action="(next) => renameMcp(server, next)"
+              />
+              <DeleteButton
+                :label="server.name"
+                kind="MCP server"
+                :detail="`will be removed from your ${server.scope} configuration.`"
+                :action="() => removeServer(server.name, server.scope, true)"
+              />
               <label class="field-toggle scale-90" @click.stop>
                 <input
                   type="checkbox"

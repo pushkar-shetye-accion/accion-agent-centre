@@ -18,7 +18,7 @@ async function readJson<T>(path: string): Promise<T | null> {
 }
 
 export default defineEventHandler(async (event) => {
-  const id = decodeURIComponent(getRouterParam(event, 'id')!)
+  const id = decodeURIComponent(readParam(event, 'id')!)
 
   // Remove from installed_plugins.json
   const installedPath = resolveClaudePath('plugins', 'installed_plugins.json')

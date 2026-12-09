@@ -2,7 +2,7 @@ import { providerRegistry } from '../../../../utils/providers/registry'
 import type { ProviderFetchOptions } from '~/types'
 
 export default defineEventHandler(async (event) => {
-  const sessionId = getRouterParam(event, 'id')
+  const sessionId = readParam(event, 'id')
 
   if (!sessionId) {
     throw createError({

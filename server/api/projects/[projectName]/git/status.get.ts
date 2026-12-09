@@ -1,7 +1,7 @@
 import { validateGitRepository, getCurrentBranchName, spawnAsync } from '../../../../utils/gitUtils'
 
 export default defineEventHandler(async (event) => {
-  const projectName = getRouterParam(event, 'projectName')
+  const projectName = readParam(event, 'projectName')
   if (!projectName) {
     throw createError({ statusCode: 400, message: 'Project name is required' })
   }

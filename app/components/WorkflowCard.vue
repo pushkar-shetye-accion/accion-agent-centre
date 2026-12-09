@@ -4,6 +4,15 @@ import { getAgentColor } from '~/utils/colors'
 
 const props = defineProps<{ workflow: Workflow }>()
 const { agents } = useAgents()
+const { remove, update } = useWorkflows()
+
+async function renameWorkflow(next: string) {
+  await update(props.workflow.slug, {
+    name: next,
+    description: props.workflow.description,
+    steps: props.workflow.steps,
+  })
+}
 
 const stepAgents = computed(() => {
   return props.workflow.steps.map(s => agents.value.find(a => a.slug === s.agentSlug))
@@ -40,6 +49,18 @@ function timeAgo(iso: string): string {
           {{ workflow.description || 'No description' }}
         </div>
       </div>
+      <RenameButton
+        :label="workflow.name"
+        kind="workflow"
+        detail="The file name becomes a lowercase version of this name. The agents in its steps stay."
+        :action="renameWorkflow"
+      />
+      <DeleteButton
+        :label="workflow.name"
+        kind="workflow"
+        detail="will be removed. The agents in its steps stay."
+        :action="() => remove(workflow.slug)"
+      />
     </div>
     <div class="flex items-center gap-2 mt-3 pt-3" style="border-top: 1px solid var(--border-subtle);">
       <div class="flex -space-x-1">

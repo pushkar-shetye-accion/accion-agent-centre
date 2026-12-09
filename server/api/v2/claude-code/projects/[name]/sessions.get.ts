@@ -1,7 +1,7 @@
 import { getClaudeCodeSessions } from '../../../../../utils/claudeCodeHistory'
 
 export default defineEventHandler(async (event) => {
-  const projectName = getRouterParam(event, 'name')
+  const projectName = readParam(event, 'name')
 
   if (!projectName) {
     throw createError({

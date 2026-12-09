@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import type { AgentFrontmatter, AgentSkill } from '~/types'
 
+definePageMeta({
+  key: route => route.fullPath,
+})
+
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const slug = route.params.slug as string
 const queryWorkingDir = route.query.workingDir as string | undefined
 
-const { fetchOne, remove } = useAgents()
+const { fetchOne, update, remove } = useAgents()
 const { clearChat: clearStudioChat, toolCalls, isStreaming: studioStreaming } = useStudioChat()
 const { reveal } = useReveal()
 
@@ -19,6 +23,7 @@ const loading = ref(true)
 const saving = ref(false)
 const lastModified = ref<number | null>(null)
 const filePath = ref('')
+const directory = ref('')
 const skills = ref<AgentSkill[]>([])
 const loadingSkills = ref(false)
 const isTestPanelOpen = ref(true)
@@ -65,6 +70,7 @@ async function loadAgent() {
     savedBody.value = agent.body as string
     lastModified.value = (agent.lastModified as number) || null
     filePath.value = agent.filePath || ''
+    directory.value = agent.directory || ''
   } catch {
     router.push('/agents')
   } finally {
@@ -126,6 +132,21 @@ async function save() {
   }
 }
 
+async function renameAgent(next: string) {
+  const result = await update(slug, {
+    frontmatter: { ...frontmatter.value, name: next },
+    body: body.value,
+    directory: directory.value,
+    ...(lastModified.value ? { lastModified: lastModified.value } : {}),
+  } as any) as { slug: string; lastModified?: number }
+  frontmatter.value = { ...frontmatter.value, name: next }
+  savedFrontmatter.value = { ...frontmatter.value }
+  savedBody.value = body.value
+  lastModified.value = result.lastModified || null
+  clearDraft()
+  if (result.slug !== slug) await router.push(`/agents/${result.slug}`)
+}
+
 const showDeleteConfirm = ref(false)
 async function handleDelete() {
   await remove(slug)
@@ -180,6 +201,13 @@ useUnsavedChanges(isDirty)
           color="neutral"
           title="Open in Finder"
           @click="reveal(filePath)"
+        />
+        <RenameButton
+          appearance="label"
+          :label="frontmatter.name || 'Agent'"
+          kind="agent"
+          detail="The file in your agents folder is renamed. Other files that mention this agent keep the previous name."
+          :action="renameAgent"
         />
         <UButton
           label="Delete"

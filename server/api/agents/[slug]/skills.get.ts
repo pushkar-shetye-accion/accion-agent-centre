@@ -133,7 +133,7 @@ async function findSkillPath(slug: string): Promise<{ filePath: string; source: 
 }
 
 export default defineEventHandler(async (event) => {
-  const agentSlug = getRouterParam(event, 'slug')!
+  const agentSlug = readParam(event, 'slug')!
   const agentPath = resolveClaudePath('agents', `${agentSlug}.md`)
 
   if (!existsSync(agentPath)) {

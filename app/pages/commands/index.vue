@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { commands, loading, error, groupedByDirectory, remove } = useCommands()
+const { commands, loading, error, groupedByDirectory, remove, update } = useCommands()
 const router = useRouter()
 const toast = useToast()
 
@@ -14,6 +14,13 @@ function toggleGroup(dir: string) {
 
 function isExpanded(dir: string) {
   return expandedGroups.value[dir] !== false // default expanded
+}
+
+async function renameCommand(cmd: (typeof commands.value)[number], next: string) {
+  await update(cmd.slug, {
+    frontmatter: { ...cmd.frontmatter, name: next },
+    body: cmd.body,
+  })
 }
 
 const filteredGrouped = computed(() => {
@@ -119,7 +126,19 @@ const filteredCount = computed(() =>
               </span>
 
               <!-- Metadata -->
-              <div class="flex items-center gap-3 shrink-0">
+              <div class="flex items-center gap-1 shrink-0">
+                <RenameButton
+                  :label="cmd.frontmatter.name"
+                  kind="command"
+                  detail="The command file is renamed. Agents that call the old name keep that reference."
+                  :action="(next) => renameCommand(cmd, next)"
+                />
+                <DeleteButton
+                  :label="cmd.frontmatter.name"
+                  kind="command"
+                  detail="will be removed. This cannot be undone."
+                  :action="() => remove(cmd.slug)"
+                />
                 <UIcon
                   name="i-lucide-chevron-right"
                   class="size-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-meta"

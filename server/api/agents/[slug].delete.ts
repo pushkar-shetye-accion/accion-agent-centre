@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { resolveAgentFilePath } from '../../utils/agentUtils'
 
 export default defineEventHandler(async (event) => {
-  const slug = getRouterParam(event, 'slug')!
+  const slug = readParam(event, 'slug')!
   const filePath = resolveAgentFilePath(slug)
 
   if (!existsSync(filePath)) {

@@ -2,6 +2,10 @@
 import type { Skill, SkillFrontmatter } from '~/types'
 import InstructionEditor from '~/components/studio/InstructionEditor.vue'
 
+definePageMeta({
+  key: route => route.fullPath,
+})
+
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -17,6 +21,11 @@ const queryWorkingDir = route.query.workingDir as string | undefined
 const queryFilePath = route.query.filePath as string | undefined
 const skill = ref<Skill | null>(null)
 const isImported = computed(() => skill.value?.source === 'github')
+const canRename = computed(() => {
+  const current = skill.value
+  if (!current) return false
+  return current.source !== 'plugin' && current.source !== 'github' && !current.pluginName && !current.mcpServer
+})
 const saving = ref(false)
 
 const frontmatter = ref<SkillFrontmatter>({ name: '', description: '' })
@@ -93,6 +102,20 @@ async function save() {
   } finally {
     saving.value = false
   }
+}
+
+async function renameSkill(next: string) {
+  const fm: SkillFrontmatter = {
+    name: next,
+    description: frontmatter.value.description.trim(),
+  }
+  if (frontmatter.value.context?.trim()) fm.context = frontmatter.value.context.trim()
+  if (frontmatter.value.agent?.trim()) fm.agent = frontmatter.value.agent.trim()
+  const updated = await update(slug, { frontmatter: fm, body: body.value })
+  skill.value = updated
+  frontmatter.value = { ...fm }
+  clearDraft()
+  if (updated.slug !== slug) await router.replace(`/skills/${updated.slug}`)
 }
 
 const showDeleteConfirm = ref(false)
@@ -186,6 +209,14 @@ useUnsavedChanges(isDirty)
           color="neutral"
           title="Open in Finder"
           @click="reveal(skill.filePath)"
+        />
+        <RenameButton
+          v-if="canRename"
+          appearance="label"
+          :label="frontmatter.name || 'Skill'"
+          kind="skill"
+          detail="The skill folder is renamed. Plugin and imported skills stay as they were installed."
+          :action="renameSkill"
         />
         <template v-if="!isImported">
           <UButton

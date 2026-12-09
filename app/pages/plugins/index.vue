@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { plugins, loading, error, fetchAll, toggleEnabled } = usePlugins()
+const { plugins, loading, error, fetchAll, toggleEnabled, uninstall } = usePlugins()
 const { fetchAvailable } = useMarketplace()
 const toast = useToast()
 
@@ -162,6 +162,13 @@ function onPluginInstalled() {
                   />
                 </div>
               </NuxtLink>
+              <DeleteButton
+                :label="plugin.name"
+                kind="plugin"
+                confirm-label="Uninstall"
+                detail="will be unregistered. Its files stay on disk."
+                :action="() => uninstall(plugin.id)"
+              />
             </div>
           </div>
         </div>

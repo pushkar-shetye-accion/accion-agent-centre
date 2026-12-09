@@ -1,7 +1,7 @@
 import { getCliSession, loadSessionHistory } from '../../../utils/cliSession'
 
 export default defineEventHandler(async (event) => {
-  const id = getRouterParam(event, 'id')
+  const id = readParam(event, 'id')
 
   if (!id) {
     throw createError({

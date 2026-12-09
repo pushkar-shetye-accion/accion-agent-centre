@@ -9,9 +9,15 @@ interface ClaudeCodeProject {
   sessionCount: number
 }
 
-defineProps<{
+const props = defineProps<{
   project: ClaudeCodeProject
 }>()
+
+const { deleteProject, renameProject } = useClaudeCodeHistory()
+
+async function rename(next: string) {
+  await renameProject(props.project.name, next)
+}
 </script>
 
 <template>
@@ -42,8 +48,22 @@ defineProps<{
         <UIcon name="i-lucide-box" class="size-4" style="color: var(--accent);" />
       </div>
       <div class="flex-1 min-w-0">
-        <div class="text-[14px] font-semibold truncate" style="color: var(--text-primary);">
-          {{ project.displayName }}
+        <div class="flex items-start justify-between gap-2">
+          <div class="text-[14px] font-semibold truncate" style="color: var(--text-primary);">
+            {{ project.displayName }}
+          </div>
+          <RenameButton
+            :label="project.displayName"
+            kind="project"
+            detail="This changes the name shown here. The folder on disk stays."
+            :action="rename"
+          />
+          <DeleteButton
+            :label="project.displayName"
+            kind="project history"
+            detail="will drop the saved Claude sessions for this project. The folder on disk stays."
+            :action="() => deleteProject(props.project.name).then(() => undefined)"
+          />
         </div>
         <div class="text-[11px] mt-0.5 font-mono truncate" style="color: var(--text-tertiary);" :title="project.path">
           {{ project.path }}

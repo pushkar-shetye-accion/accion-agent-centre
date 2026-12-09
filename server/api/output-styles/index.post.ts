@@ -36,6 +36,9 @@ export default defineEventHandler(async (event) => {
 
   // Rename if id changed
   if (oldId && oldId !== id) {
+    if (existsSync(filePath)) {
+      throw createError({ statusCode: 409, message: `An output style named "${name}" already exists.` })
+    }
     const oldPath = join(targetDir, `${oldId}.md`)
     if (existsSync(oldPath)) {
       unlinkSync(oldPath)

@@ -19,6 +19,28 @@ function onEditStyle(style: OutputStyle) {
   isModalOpen.value = true
 }
 
+function styleId(name: string) {
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  if (!id) {
+    const error = new Error('Use letters or numbers in the name.') as Error & { data?: { message: string } }
+    error.data = { message: 'Use letters or numbers in the name.' }
+    throw error
+  }
+  return id
+}
+
+async function renameStyle(style: OutputStyle, next: string) {
+  await saveStyle({
+    id: styleId(next),
+    oldId: style.id,
+    name: next,
+    description: style.description,
+    keepCodingInstructions: style.keepCodingInstructions,
+    content: style.content,
+    scope: style.scope,
+  }, { quiet: true })
+}
+
 async function onSaveStyle(payload: OutputStylePayload) {
   saving.value = true
   try {
@@ -29,10 +51,6 @@ async function onSaveStyle(payload: OutputStylePayload) {
   }
 }
 
-async function onDeleteStyle(id: string, scope: 'global' | 'project') {
-  if (!confirm('Are you sure you want to delete this output style?')) return
-  await removeStyle(id, scope)
-}
 </script>
 
 <template>
@@ -101,12 +119,17 @@ async function onDeleteStyle(id: string, scope: 'global' | 'project') {
                 size="xs"
                 @click="onEditStyle(style)"
               />
-              <UButton
-                icon="i-lucide-trash-2"
-                variant="ghost"
-                color="error"
-                size="xs"
-                @click="onDeleteStyle(style.id, style.scope)"
+              <RenameButton
+                :label="style.name"
+                kind="output style"
+                detail="The file name becomes a lowercase version of this name."
+                :action="(next) => renameStyle(style, next)"
+              />
+              <DeleteButton
+                :label="style.name"
+                kind="output style"
+                detail="will be removed. This cannot be undone."
+                :action="() => removeStyle(style.id, style.scope, true)"
               />
             </div>
           </div>

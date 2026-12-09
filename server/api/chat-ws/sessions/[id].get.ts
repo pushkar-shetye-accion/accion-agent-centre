@@ -1,7 +1,7 @@
 import { detectSdkSession, loadSdkSessionMessages } from '../../../utils/sdkSessionStorage'
 
 export default defineEventHandler(async (event) => {
-  const id = getRouterParam(event, 'id')
+  const id = readParam(event, 'id')
 
   if (!id) {
     throw createError({

@@ -6,7 +6,7 @@ import { decodeAgentSlug, encodeAgentSlug, resolveAgentFilePath } from '../../ut
 import type { AgentPayload } from '~/types'
 
 export default defineEventHandler(async (event) => {
-  const slug = getRouterParam(event, 'slug')!
+  const slug = readParam(event, 'slug')!
   const filePath = resolveAgentFilePath(slug)
 
   if (!existsSync(filePath)) {
@@ -24,9 +24,17 @@ export default defineEventHandler(async (event) => {
   }
 
   const newDirectory = payload.directory ?? decodeAgentSlug(slug).directory
-  const newName = payload.frontmatter.name
+  const newName = payload.frontmatter.name?.trim()
+  if (!newName || /[/\\]/.test(newName) || newName.includes('--')) {
+    throw createError({ statusCode: 400, message: 'Agent name cannot contain slashes.' })
+  }
+  payload.frontmatter.name = newName
   const newSlug = encodeAgentSlug(newDirectory, newName)
   const newFilePath = resolveAgentFilePath(newSlug)
+
+  if (newFilePath !== filePath && existsSync(newFilePath)) {
+    throw createError({ statusCode: 409, message: `An agent named "${newName}" already exists.` })
+  }
 
   // Ensure target directory exists
   if (newDirectory) {

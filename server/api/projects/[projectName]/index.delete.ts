@@ -1,7 +1,7 @@
 import { deleteClaudeCodeProject } from '../../../utils/claudeCodeHistory'
 
 export default defineEventHandler(async (event) => {
-  const projectName = getRouterParam(event, 'projectName')
+  const projectName = readParam(event, 'projectName')
   if (!projectName) {
     throw createError({
       statusCode: 400,

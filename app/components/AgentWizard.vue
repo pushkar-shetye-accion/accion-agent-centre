@@ -95,9 +95,9 @@ function toggleTool(tool: AgentTool) {
 
 
 <template>
-  <div class="p-6 space-y-5 bg-overlay w-[480px] max-w-full">
+  <div class="flex max-h-[inherit] min-h-0 w-full flex-col overflow-y-auto overscroll-contain bg-overlay">
     <!-- Header with step indicator -->
-    <div class="space-y-3">
+    <div class="sticky top-0 z-10 space-y-3 bg-overlay px-6 pt-6 pb-3">
       <div class="flex items-center justify-between">
         <h3 class="text-page-title">New Agent</h3>
         <span class="text-[11px] font-mono text-meta">{{ step }}/{{ totalSteps }}</span>
@@ -113,7 +113,7 @@ function toggleTool(tool: AgentTool) {
     </div>
 
     <!-- Step 1: Name & Purpose -->
-    <div v-if="step === 1" class="space-y-4">
+    <div v-if="step === 1" class="space-y-4 px-6 py-2">
       <p class="text-[12px] text-label leading-relaxed">
         What should this agent be called, and what will it help you with?
       </p>
@@ -147,7 +147,7 @@ function toggleTool(tool: AgentTool) {
     </div>
 
     <!-- Step 2: Model & Memory -->
-    <div v-else-if="step === 2" class="space-y-5">
+    <div v-else-if="step === 2" class="space-y-5 px-6 py-2">
       <div class="space-y-3">
         <label class="field-label">
           Which AI model should it use?
@@ -261,7 +261,7 @@ function toggleTool(tool: AgentTool) {
     </div>
 
     <!-- Step 3: Capabilities (Skills) -->
-    <div v-else-if="step === 3" class="space-y-4">
+    <div v-else-if="step === 3" class="space-y-4 px-6 py-2">
       <p class="text-[12px] text-label leading-relaxed">
         Preload specific skills to give this agent domain knowledge and specialized capabilities from the start.
       </p>
@@ -298,7 +298,7 @@ function toggleTool(tool: AgentTool) {
     </div>
 
     <!-- Step 4: Instructions -->
-    <div v-else-if="step === 4" class="space-y-4">
+    <div v-else-if="step === 4" class="space-y-4 px-6 py-2">
       <p class="text-[12px] text-label leading-relaxed">
         Tell <strong class="text-body">{{ frontmatter.name }}</strong> how to behave. What tone should it use? What rules should it follow? You can always edit this later.
       </p>
@@ -318,7 +318,7 @@ function toggleTool(tool: AgentTool) {
     </div>
 
     <!-- Navigation -->
-    <div class="flex items-center justify-between pt-2">
+    <div class="sticky bottom-0 z-10 mt-2 flex items-center justify-between border-t bg-overlay px-6 py-4" style="border-color: var(--border-subtle);">
       <div>
         <UButton
           v-if="step > 1"

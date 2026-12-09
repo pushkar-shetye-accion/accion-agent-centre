@@ -3,7 +3,7 @@ import { getAgentColor } from '~/utils/colors'
 import { getModelBadgeClasses } from '~/utils/models'
 import { agentTemplates } from '~/utils/templates'
 
-const { agents, loading, error, create, fetchAll: fetchAgents } = useAgents()
+const { agents, loading, error, create, remove, update, fetchAll: fetchAgents } = useAgents()
 const router = useRouter()
 const toast = useToast()
 
@@ -13,6 +13,14 @@ const showImportModal = ref(false)
 const searchQuery = ref('')
 const skillCounts = ref<Record<string, number>>({})
 const creatingTemplate = ref<string | null>(null)
+
+async function renameAgent(agent: (typeof agents.value)[number], next: string) {
+  await update(agent.slug, {
+    frontmatter: { ...agent.frontmatter, name: next },
+    body: agent.body,
+    directory: agent.directory,
+  })
+}
 
 onMounted(async () => {
   try {
@@ -159,6 +167,18 @@ async function useTemplate(templateId: string) {
                 >
                   {{ agent.frontmatter.model }}
                 </span>
+                <RenameButton
+                  :label="agent.frontmatter.name"
+                  kind="agent"
+                  detail="The file in your agents folder is renamed. Other files that mention this agent keep the previous name."
+                  :action="(next) => renameAgent(agent, next)"
+                />
+                <DeleteButton
+                  :label="agent.frontmatter.name"
+                  kind="agent"
+                  detail="will be removed from your agents folder. This cannot be undone."
+                  :action="() => remove(agent.slug)"
+                />
               </div>
 
               <!-- Description -->
@@ -228,7 +248,7 @@ async function useTemplate(templateId: string) {
       </div>
     </div>
 
-    <UModal v-model:open="showCreateModal">
+    <UModal v-model:open="showCreateModal" :ui="{ content: 'overflow-y-auto' }">
       <template #content>
         <AgentWizard
           @saved="(a) => { showCreateModal = false; router.push(`/agents/${a.slug}`) }"

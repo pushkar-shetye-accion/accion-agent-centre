@@ -54,7 +54,7 @@ export function useMCP() {
     }
   }
 
-  async function addServer(payload: Partial<McpServer> & { oldName?: string }) {
+  async function addServer(payload: Partial<McpServer> & { oldName?: string }, opts?: { quiet?: boolean }) {
     try {
       const res = await $fetch('/api/mcp', {
         method: 'POST',
@@ -64,14 +64,18 @@ export function useMCP() {
         }
       })
       const isUpdate = !!payload.oldName
-      toast.add({
-        title: `Server ${payload.name} ${isUpdate ? 'updated' : 'added'} successfully`,
-        color: 'success'
-      })
+      if (!opts?.quiet) {
+        toast.add({
+          title: `Server ${payload.name} ${isUpdate ? 'updated' : 'added'} successfully`,
+          color: 'success'
+        })
+      }
       await fetchServers()
       return res
     } catch (err: any) {
-      toast.add({ title: 'Failed to save server', description: err.message, color: 'error' })
+      if (!opts?.quiet) {
+        toast.add({ title: 'Failed to save server', description: err.data?.message || err.message, color: 'error' })
+      }
       throw err
     }
   }
@@ -89,16 +93,16 @@ export function useMCP() {
     }
   }
 
-  async function removeServer(name: string, scope: 'global' | 'project') {
+  async function removeServer(name: string, scope: 'global' | 'project', quiet = false) {
     try {
       await $fetch(`/api/mcp/${encodeURIComponent(name)}`, {
         method: 'DELETE',
         query: { scope, workingDir: workingDir.value }
       })
-      toast.add({ title: `Server ${name} removed`, color: 'success' })
+      if (!quiet) toast.add({ title: `Server ${name} removed`, color: 'success' })
       await fetchServers()
     } catch (err: any) {
-      toast.add({ title: 'Failed to remove server', description: err.message, color: 'error' })
+      if (!quiet) toast.add({ title: 'Failed to remove server', description: err.message, color: 'error' })
       throw err
     }
   }

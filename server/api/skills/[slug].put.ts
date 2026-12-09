@@ -106,7 +106,7 @@ async function findSkillPath(slug: string): Promise<string | null> {
 }
 
 export default defineEventHandler(async (event) => {
-  const slug = getRouterParam(event, 'slug')!
+  const slug = readParam(event, 'slug')!
   const skillPath = await findSkillPath(slug)
 
   if (!skillPath) {
@@ -121,6 +121,9 @@ export default defineEventHandler(async (event) => {
   const newSlug = payload.frontmatter.name
 
   if (isStandalone && slug !== newSlug) {
+    if (!newSlug?.trim() || /[/\\]/.test(newSlug) || newSlug === '.' || newSlug === '..') {
+      throw createError({ statusCode: 400, message: 'Skill name cannot contain slashes.' })
+    }
     const skillDir = join(skillPath, '..')
     const newSkillDir = resolveClaudePath('skills', newSlug)
     if (existsSync(newSkillDir)) {

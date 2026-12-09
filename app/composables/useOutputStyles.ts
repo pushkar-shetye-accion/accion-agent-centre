@@ -35,7 +35,7 @@ export function useOutputStyles() {
     }
   }
 
-  async function saveStyle(payload: Partial<OutputStyle> & { oldId?: string }) {
+  async function saveStyle(payload: Partial<OutputStyle> & { oldId?: string }, opts?: { quiet?: boolean }) {
     try {
       const res = await $fetch('/api/output-styles', {
         method: 'POST',
@@ -45,29 +45,31 @@ export function useOutputStyles() {
         }
       })
       const isUpdate = !!payload.oldId
-      toast.add({ 
-        title: `Output style ${payload.name} ${isUpdate ? 'updated' : 'added'} successfully`, 
-        color: 'success' 
-      })
+      if (!opts?.quiet) {
+        toast.add({ 
+          title: `Output style ${payload.name} ${isUpdate ? 'updated' : 'added'} successfully`, 
+          color: 'success' 
+        })
+      }
       await fetchStyles()
       return res
     } catch (err: any) {
       const message = err.data?.message || err.message || 'Failed to save output style'
-      toast.add({ title: 'Failed to save output style', description: message, color: 'error' })
+      if (!opts?.quiet) toast.add({ title: 'Failed to save output style', description: message, color: 'error' })
       throw err
     }
   }
 
-  async function removeStyle(id: string, scope: 'global' | 'project') {
+  async function removeStyle(id: string, scope: 'global' | 'project', quiet = false) {
     try {
       await $fetch(`/api/output-styles/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         query: { scope, workingDir: workingDir.value }
       })
-      toast.add({ title: `Output style removed`, color: 'success' })
+      if (!quiet) toast.add({ title: 'Output style removed', color: 'success' })
       await fetchStyles()
     } catch (err: any) {
-      toast.add({ title: 'Failed to remove output style', description: err.message, color: 'error' })
+      if (!quiet) toast.add({ title: 'Failed to remove output style', description: err.message, color: 'error' })
       throw err
     }
   }

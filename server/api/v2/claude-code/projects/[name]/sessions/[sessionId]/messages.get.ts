@@ -1,8 +1,8 @@
 import { getClaudeCodeSessionMessages } from '../../../../../../../utils/claudeCodeHistory'
 
 export default defineEventHandler(async (event) => {
-  const projectName = getRouterParam(event, 'name')
-  const sessionId = getRouterParam(event, 'sessionId')
+  const projectName = readParam(event, 'name')
+  const sessionId = readParam(event, 'sessionId')
 
   if (!projectName) {
     throw createError({

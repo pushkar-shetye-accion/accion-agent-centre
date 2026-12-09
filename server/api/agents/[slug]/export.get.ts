@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { resolveClaudePath } from '../../../utils/claudeDir'
 
 export default defineEventHandler(async (event) => {
-  const slug = getRouterParam(event, 'slug')!
+  const slug = readParam(event, 'slug')!
   const filePath = resolveClaudePath('agents', `${slug}.md`)
 
   if (!existsSync(filePath)) {

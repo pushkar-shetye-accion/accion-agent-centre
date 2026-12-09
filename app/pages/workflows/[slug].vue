@@ -8,6 +8,10 @@ import '@vue-flow/minimap/dist/style.css'
 import type { Workflow, WorkflowStep } from '~/types'
 import { getAgentColor } from '~/utils/colors'
 
+definePageMeta({
+  key: route => route.fullPath,
+})
+
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -118,17 +122,29 @@ async function save() {
   if (!workflow.value) return
   saving.value = true
   try {
-    await update(slug, {
+    const updated = await update(slug, {
       name: name.value,
       description: description.value,
       steps: workflowSteps.value,
     })
     toast.add({ title: 'Workflow saved', color: 'success' })
+    if (updated.slug !== slug) await router.push(`/workflows/${updated.slug}`)
   } catch (e: any) {
     toast.add({ title: 'Failed to save', description: e.data?.message || e.message, color: 'error' })
   } finally {
     saving.value = false
   }
+}
+
+async function renameWorkflow(next: string) {
+  const updated = await update(slug, {
+    name: next,
+    description: description.value,
+    steps: workflowSteps.value,
+  })
+  name.value = updated.name
+  if (workflow.value) workflow.value = updated
+  if (updated.slug !== slug) await router.push(`/workflows/${updated.slug}`)
 }
 
 // Delete
@@ -224,6 +240,13 @@ const allCompleted = computed(() =>
         size="sm"
         :disabled="!canRun"
         @click="showRunModal = true"
+      />
+      <RenameButton
+        appearance="label"
+        :label="name || 'Workflow'"
+        kind="workflow"
+        detail="The file name becomes a lowercase version of this name. The agents in its steps stay."
+        :action="renameWorkflow"
       />
       <UButton label="Save" icon="i-lucide-save" size="sm" variant="soft" :loading="saving" @click="save" />
       <UButton icon="i-lucide-trash-2" size="sm" variant="ghost" color="error" @click="deleteWorkflow" />

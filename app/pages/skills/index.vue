@@ -1,5 +1,20 @@
 <script setup lang="ts">
-const { skills, loading, error, fetchAll: fetchSkills } = useSkills()
+const { skills, loading, error, remove, update, fetchAll: fetchSkills } = useSkills()
+
+function canDeleteSkill(skill: { source?: string; mcpServer?: unknown; pluginName?: string }) {
+  return skill.source !== 'plugin' && !skill.pluginName && !skill.mcpServer
+}
+
+function canRenameSkill(skill: { source?: string; mcpServer?: unknown; pluginName?: string }) {
+  return canDeleteSkill(skill) && skill.source !== 'github'
+}
+
+async function renameSkill(skill: (typeof skills.value)[number], next: string) {
+  await update(skill.slug, {
+    frontmatter: { ...skill.frontmatter, name: next },
+    body: skill.body,
+  })
+}
 const router = useRouter()
 const { workingDir } = useWorkingDir()
 
@@ -137,7 +152,21 @@ onMounted(() => {
           </span>
 
           <!-- Metadata -->
-          <div class="flex items-center gap-3 shrink-0">
+          <div class="flex items-center gap-1 shrink-0">
+            <RenameButton
+              v-if="canRenameSkill(skill)"
+              :label="skill.frontmatter.name"
+              kind="skill"
+              detail="The skill folder is renamed."
+              :action="(next) => renameSkill(skill, next)"
+            />
+            <DeleteButton
+              v-if="canDeleteSkill(skill)"
+              :label="skill.frontmatter.name"
+              kind="skill"
+              detail="will be removed from your skills folder. This cannot be undone."
+              :action="() => remove(skill.slug)"
+            />
             <UIcon
               name="i-lucide-chevron-right"
               class="size-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-meta"

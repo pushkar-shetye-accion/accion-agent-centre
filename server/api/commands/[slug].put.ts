@@ -6,7 +6,7 @@ import { slugToPath, pathToSlug } from '../../utils/slugUtils'
 import type { CommandPayload } from '~/types'
 
 export default defineEventHandler(async (event) => {
-  const slug = getRouterParam(event, 'slug')!
+  const slug = readParam(event, 'slug')!
   const { directory, filename } = slugToPath(slug)
   const filePath = directory
     ? resolveClaudePath('commands', directory, filename)
@@ -17,14 +17,19 @@ export default defineEventHandler(async (event) => {
   }
 
   const payload = await readBody<CommandPayload>(event)
-  const content = serializeFrontmatter(payload.frontmatter, payload.body)
 
   let finalFilePath = filePath
   let finalSlug = slug
 
-  // Rename file if the name in frontmatter changed
-  const newName = payload.frontmatter.name
-  if (newName && newName !== slug) {
+  // Rename file if the name in frontmatter changed.
+  // Compare against the file name, not the slug: nested commands use dir--name.
+  const currentName = filename.replace(/\.md$/, '')
+  const newName = payload.frontmatter.name?.trim()
+  if (newName && newName !== currentName) {
+    if (/[/\\]/.test(newName) || newName.includes('--')) {
+      throw createError({ statusCode: 400, message: 'Command name cannot contain slashes.' })
+    }
+    payload.frontmatter.name = newName
     const newFilename = `${newName}.md`
     const newFilePath = directory
       ? resolveClaudePath('commands', directory, newFilename)
@@ -41,6 +46,7 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  const content = serializeFrontmatter(payload.frontmatter, payload.body)
   await writeFile(finalFilePath, content, 'utf-8')
 
   return {

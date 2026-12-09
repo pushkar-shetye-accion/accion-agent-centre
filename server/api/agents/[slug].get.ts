@@ -6,7 +6,7 @@ import { decodeAgentSlug, resolveAgentFilePath } from '../../utils/agentUtils'
 import type { AgentFrontmatter } from '~/types'
 
 export default defineEventHandler(async (event) => {
-  const slug = getRouterParam(event, 'slug')!
+  const slug = readParam(event, 'slug')!
   const { workingDir } = getQuery(event) as { workingDir?: string }
 
   // Check project-local agent first when workingDir is provided

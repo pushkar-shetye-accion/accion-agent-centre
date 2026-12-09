@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { homedir } from 'node:os'
 
 export default defineEventHandler(async (event) => {
-  const name = getRouterParam(event, 'name')
+  const name = readParam(event, 'name')
   const { scope, workingDir } = getQuery(event)
 
   if (!name) {

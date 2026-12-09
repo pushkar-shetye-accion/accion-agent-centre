@@ -37,6 +37,10 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  if (name !== oldName && data.mcpServers[name]) {
+    throw createError({ statusCode: 409, message: `A server named "${name}" already exists.` })
+  }
+
   // Handle rename if oldName is provided and different
   if (oldName && oldName !== name && data.mcpServers[oldName]) {
     delete data.mcpServers[oldName]

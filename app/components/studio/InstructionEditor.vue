@@ -54,11 +54,17 @@ async function improveInstructions() {
         description: props.agentDescription,
         currentInstructions: props.modelValue,
       },
-      timeout: 30000,
+      timeout: 120000,
     })
     suggestion.value = response.improvedInstructions
   } catch (e: unknown) {
-    improveError.value = e instanceof Error ? e.message : 'Failed to improve instructions'
+    const data = e && typeof e === 'object' && 'data' in e
+      ? (e as { data?: { message?: string } }).data
+      : undefined
+    const message = data?.message || (e instanceof Error ? e.message : 'Failed to improve instructions')
+    improveError.value = /timeout/i.test(message)
+      ? 'Claude took too long to respond. Try again.'
+      : message
   } finally {
     isImproving.value = false
   }
