@@ -73,8 +73,8 @@ const archive = join(tmpdir(), `accion-node-${key}`)
 await download(target.url, archive)
 
 if (target.exe) {
-  const { renameSync } = await import('node:fs')
-  renameSync(archive, dest)
+  copyFileSync(archive, dest)
+  rmSync(archive, { force: true })
 } else {
   const extracted = join(tmpdir(), `accion-node-extract-${key}`)
   rmSync(extracted, { recursive: true, force: true })
