@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { cp } from 'node:fs/promises'
+import { cp, rm } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 // node-pty loads its native binary with a dynamic require that Nitro's
@@ -9,6 +9,9 @@ const ptyNativeDirs = [
   `prebuilds/${process.platform}-${process.arch}`,
   'build/Release',
 ]
+
+// Nitro sometimes leaves these as bare imports without copying the package.
+const serverPackages = ['@vueuse/core', '@vueuse/shared']
 
 export default defineNuxtConfig({
   modules: ['@nuxt/ui'],
@@ -52,6 +55,13 @@ export default defineNuxtConfig({
         }
         if (copied.length === 0) {
           throw new Error(`node-pty has no native binary in ${root}. On Linux, compile it before bun run build.`)
+        }
+        for (const name of serverPackages) {
+          const src = resolve(nitro.options.rootDir, 'node_modules', name)
+          if (!existsSync(src)) continue
+          const dest = resolve(nitro.options.output.serverDir, 'node_modules', name)
+          await rm(dest, { recursive: true, force: true })
+          await cp(src, dest, { recursive: true, dereference: true })
         }
       },
     },
