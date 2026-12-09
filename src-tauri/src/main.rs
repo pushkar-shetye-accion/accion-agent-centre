@@ -119,17 +119,22 @@ fn spawn_server(app: &tauri::AppHandle, port: u16) -> Result<Child, Box<dyn Erro
 fn node_binary() -> Result<PathBuf, Box<dyn Error>> {
     let exe = std::env::current_exe()?;
     let dir = exe.parent().ok_or("application path has no parent")?;
-    let name = if cfg!(windows) {
-        format!("node-{}.exe", env!("TAURI_ENV_TARGET_TRIPLE"))
+    let triple = env!("TAURI_ENV_TARGET_TRIPLE");
+    // The build sidecar keeps the target triple. The packaged app installs it as `node`.
+    let names = if cfg!(windows) {
+        vec![format!("node-{triple}.exe"), "node.exe".to_string()]
     } else {
-        format!("node-{}", env!("TAURI_ENV_TARGET_TRIPLE"))
+        vec![format!("node-{triple}"), "node".to_string()]
     };
-    let sidecar = dir.join(name);
-    if sidecar.is_file() {
-        Ok(sidecar)
-    } else {
-        Err(format!("Node sidecar is missing at {}", sidecar.display()).into())
+    let mut tried = Vec::new();
+    for name in &names {
+        let path = dir.join(name);
+        if path.is_file() {
+            return Ok(path);
+        }
+        tried.push(path.display().to_string());
     }
+    Err(format!("Node sidecar is missing. Looked for {}", tried.join(", ")).into())
 }
 
 fn make_pty_helpers_executable(server_dir: &Path) {

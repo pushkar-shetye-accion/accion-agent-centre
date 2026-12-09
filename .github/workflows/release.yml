@@ -65,6 +65,8 @@ jobs:
             - Windows 64-bit: the .exe installer
             - Linux 64-bit: the .deb or the .AppImage
 
-            The macOS app is not notarized. The first time macOS blocks it, open System Settings, then Privacy & Security, and choose Open. You can also right-click the app and choose Open.
+            The macOS app is not notarized. After copying it to Applications, if macOS says it is damaged, run this in Terminal and open the app again:
+
+            xattr -dr com.apple.quarantine "/Applications/Accion Agent Manager.app"
 
             The window uses the system webview. The server runs on your computer and stops when you quit the app.
