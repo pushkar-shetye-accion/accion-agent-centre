@@ -174,14 +174,21 @@ function badgeFor(to: string) {
                   <p class="text-[11px] leading-relaxed" style="color: var(--text-secondary);">
                     Chat and the CLI run inside this folder.
                   </p>
-                  <input
-                    v-model="workingDirInput"
-                    class="field-input text-[12px] font-mono"
-                    placeholder="/path/to/your/project"
-                    autocomplete="off"
-                    @input="onDirInput"
-                    @keydown="onDirKeydown"
-                  />
+                  <div class="flex gap-2">
+                    <input
+                      v-model="workingDirInput"
+                      class="field-input min-w-0 flex-1 text-[12px] font-mono"
+                      placeholder="/path/to/your/project"
+                      autocomplete="off"
+                      @input="onDirInput"
+                      @keydown="onDirKeydown"
+                    />
+                    <FolderPickButton
+                      compact
+                      prompt="Select the project folder"
+                      @pick="(path) => { workingDirInput = path; dirSuggestions = [] }"
+                    />
+                  </div>
                   <div
                     v-if="dirSuggestions.length"
                     class="rounded-lg overflow-hidden max-h-[200px] overflow-y-auto"

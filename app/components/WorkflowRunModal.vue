@@ -37,7 +37,7 @@ watch(() => props.open, (val) => {
       <div class="p-6 space-y-4 bg-overlay">
         <h3 class="text-page-title">Run Workflow</h3>
         <p class="text-[12px] text-label">
-          What should this workflow process? The output of each step becomes the input for the next.
+          What should this workflow process? Each step receives the input you set for it. By default, that is the previous result.
         </p>
         <form @submit.prevent="onStart">
           <div class="space-y-4">
@@ -55,11 +55,14 @@ watch(() => props.open, (val) => {
                 Project folder
                 <span class="text-[10px] font-normal ml-1" style="color: var(--text-disabled);">optional</span>
               </label>
-              <input
-                v-model="projectDir"
-                placeholder="/Users/you/projects/my-app"
-                class="field-input w-full"
-              />
+              <div class="flex gap-2">
+                <input
+                  v-model="projectDir"
+                  placeholder="/Users/you/projects/my-app"
+                  class="field-input flex-1 min-w-0"
+                />
+                <FolderPickButton prompt="Select the project folder" @pick="projectDir = $event" />
+              </div>
               <span class="field-hint">
                 Agents will read and write files in this directory. Defaults to your global working directory, or the Claude config folder if unset.
               </span>

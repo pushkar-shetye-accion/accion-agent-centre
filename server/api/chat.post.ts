@@ -3,12 +3,25 @@ import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { getClaudeDir, resolveClaudePath } from '../utils/claudeDir'
+import { MODEL_ALIAS_KEY } from '../utils/models'
 import { DEFAULT_OUTPUT_STYLES } from '../utils/defaultOutputStyles'
 import { parseFrontmatter } from '../utils/frontmatter'
 
 interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
+}
+
+/** The Claude CLI accepts the short alias. The registry's full ids are rejected. */
+function readModelAlias(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const aliases = Object.values(MODEL_ALIAS_KEY) as string[]
+  return aliases.includes(value) ? value : undefined
+}
+
+function readMaxTurns(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined
+  return Math.min(20, Math.max(1, Math.round(value)))
 }
 
 async function getOutputStyleContent(id: string, projectDir?: string): Promise<{ content: string; keepCodingInstructions: boolean } | null> {
@@ -84,7 +97,11 @@ export default defineEventHandler(async (event) => {
     agentSlug?: string; 
     projectDir?: string;
     outputStyleId?: string;
+    model?: string;
+    maxTurns?: number;
   }>(event)
+  const modelAlias = readModelAlias(body.model)
+  const maxTurns = readMaxTurns(body.maxTurns)
 
   if (!body.messages?.length) {
     throw createError({ statusCode: 400, message: 'messages is required' })
@@ -151,7 +168,8 @@ export default defineEventHandler(async (event) => {
         allowedTools: ['Read', 'Write', 'Edit', 'Glob', 'Grep'],
         permissionMode: 'bypassPermissions',
         allowDangerouslySkipPermissions: true,
-        maxTurns: 10,
+        maxTurns: maxTurns ?? 10,
+        ...(modelAlias ? { model: modelAlias } : {}),
         includePartialMessages: true,
         systemPrompt: {
           type: 'preset',

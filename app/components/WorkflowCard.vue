@@ -11,6 +11,7 @@ async function renameWorkflow(next: string) {
     name: next,
     description: props.workflow.description,
     steps: props.workflow.steps,
+    ...(props.workflow.edges !== undefined ? { edges: props.workflow.edges } : {}),
   })
 }
 

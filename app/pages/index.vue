@@ -268,7 +268,8 @@ const statItems = computed(() => [
           <summary>Configuration folder</summary>
           <p>Claude stores agents, commands, and settings here. The usual place is ~/.claude.</p>
           <form @submit.prevent="changeDir">
-            <input v-model="dirInput" class="field-input" placeholder="~/.claude" />
+            <input v-model="dirInput" class="field-input min-w-0 flex-1" placeholder="~/.claude" />
+            <FolderPickButton compact prompt="Select the configuration folder" @pick="(path) => { dirInput = path }" />
             <button type="submit" :disabled="settingDir">Load</button>
           </form>
         </details>

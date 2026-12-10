@@ -218,10 +218,35 @@ export interface SkillInvocation {
 
 export type WizardStep = 1 | 2 | 3
 
+/** What a step is given when it runs. Missing means the workflow default, which is the incoming result. */
+export type WorkflowInputMode = 'incoming' | 'prompt' | 'both' | 'instructions'
+
 export interface WorkflowStep {
   id: string
   agentSlug: string
   label: string
+  /** Canvas position. Missing on workflows saved before the graph editor. */
+  position?: { x: number; y: number }
+  /** Optional instructions sent to this agent ahead of its input. */
+  prompt?: string
+  /** Overrides the workflow's default input. */
+  input?: WorkflowInputMode
+  /** Missing follows the workflow. `always` waits for review. `never` continues on its own. */
+  pause?: 'always' | 'never'
+  /** Missing stops the rest of the run. `continue` keeps going after a failure. */
+  onFailure?: 'stop' | 'continue'
+  /** `false` keeps the step on the canvas and skips it during a run. */
+  enabled?: boolean
+  /** Overrides the agent's model for this step. Short alias: opus, sonnet, or haiku. */
+  model?: AgentModel
+  /** Tool turns for this step. Missing uses 10. */
+  maxTurns?: number
+}
+
+export interface WorkflowEdge {
+  id: string
+  source: string
+  target: string
 }
 
 export interface Workflow {
@@ -229,6 +254,12 @@ export interface Workflow {
   name: string
   description: string
   steps: WorkflowStep[]
+  /** Missing means the steps still run in array order, linked one after another. */
+  edges?: WorkflowEdge[]
+  /** Missing pauses after every step so the run can be reviewed. */
+  pauseBetweenSteps?: boolean
+  /** What a step receives when it does not set its own input. Missing means incoming results. */
+  defaultInput?: WorkflowInputMode
   createdAt: string
   lastRunAt?: string
   filePath: string
@@ -238,6 +269,9 @@ export interface WorkflowPayload {
   name: string
   description: string
   steps: WorkflowStep[]
+  edges?: WorkflowEdge[]
+  pauseBetweenSteps?: boolean
+  defaultInput?: WorkflowInputMode
 }
 
 export interface StepExecution {

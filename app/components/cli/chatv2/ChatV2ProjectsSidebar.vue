@@ -478,6 +478,7 @@ function confirmDelete() {
               @keyup.enter="confirmFolder"
               @keyup.escape="cancelFolderSelection"
             />
+            <FolderPickButton compact prompt="Select a folder for this chat" @pick="(path) => { folderInput = path }" />
           </div>
           <div class="flex items-center gap-2">
             <button

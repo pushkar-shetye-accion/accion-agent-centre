@@ -30,6 +30,7 @@ export default defineEventHandler(async (event) => {
     name: body.name.trim(),
     description: body.description || '',
     steps: body.steps || [],
+    ...(body.edges !== undefined ? { edges: body.edges } : {}),
     createdAt: new Date().toISOString(),
   }
 

@@ -9,19 +9,6 @@ const showAddModal = ref(false)
 const newPath = ref('')
 const newDisplayName = ref('')
 const adding = ref(false)
-const browsing = ref(false)
-
-async function browseFolder() {
-  browsing.value = true
-  try {
-    const res = await $fetch<{ path: string | null }>('/api/utils/pick-folder', { method: 'POST' })
-    if (res.path) newPath.value = res.path
-  } catch (err: any) {
-    toast.add({ title: err.data?.message || 'Could not open folder picker', color: 'error' })
-  } finally {
-    browsing.value = false
-  }
-}
 
 function openAddModal() {
   newPath.value = ''
@@ -123,20 +110,11 @@ useHead({
                 <input
                   v-model="newPath"
                   placeholder="/Users/you/my-project"
-                  class="field-input flex-1 font-mono"
+                  class="field-input flex-1 min-w-0 font-mono"
                   autofocus
                   @keydown.enter="addProject"
                 />
-                <button
-                  class="px-3 py-2 rounded-xl text-[13px] font-medium transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-50"
-                  style="background: var(--surface-raised); border: 1px solid var(--border-subtle); color: var(--text-secondary);"
-                  :disabled="browsing"
-                  @click="browseFolder"
-                >
-                  <UIcon v-if="browsing" name="i-lucide-loader-2" class="size-4 animate-spin" />
-                  <UIcon v-else name="i-lucide-folder-open" class="size-4" />
-                  Browse
-                </button>
+                <FolderPickButton prompt="Select the project folder" @pick="newPath = $event" />
               </div>
             </div>
 

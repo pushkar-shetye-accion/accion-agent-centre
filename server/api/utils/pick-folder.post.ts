@@ -3,13 +3,21 @@ import { promisify } from 'node:util'
 
 const execAsync = promisify(exec)
 
-export default defineEventHandler(async () => {
+function dialogPrompt(value: unknown) {
+  const text = typeof value === 'string' ? value : 'Select a folder'
+  const cleaned = text.replace(/["'\\$`]/g, '').trim().slice(0, 80)
+  return cleaned || 'Select a folder'
+}
+
+export default defineEventHandler(async (event) => {
+  const body = await readBody<{ prompt?: string }>(event).catch(() => ({ prompt: undefined }))
+  const prompt = dialogPrompt(body?.prompt)
   const platform = process.platform
 
   if (platform === 'darwin') {
     try {
       const { stdout } = await execAsync(
-        `osascript -e 'tell app "Finder" to activate' -e 'POSIX path of (choose folder with prompt "Select project folder")'`
+        `osascript -e 'tell app "Finder" to activate' -e 'POSIX path of (choose folder with prompt "${prompt}")'`
       )
       return { path: stdout.trim().replace(/\/$/, '') }
     } catch (err: any) {
@@ -26,7 +34,7 @@ export default defineEventHandler(async () => {
       const script = [
         'Add-Type -AssemblyName System.Windows.Forms',
         '$d = New-Object System.Windows.Forms.FolderBrowserDialog',
-        '$d.Description = "Select project folder"',
+        `$d.Description = "${prompt}"`,
         '$d.ShowNewFolderButton = $true',
         'if ($d.ShowDialog() -eq "OK") { Write-Output $d.SelectedPath }',
       ].join('; ')
@@ -39,7 +47,7 @@ export default defineEventHandler(async () => {
 
   // Linux
   try {
-    const { stdout } = await execAsync('zenity --file-selection --directory --title="Select project folder"')
+    const { stdout } = await execAsync(`zenity --file-selection --directory --title="${prompt}"`)
     return { path: stdout.trim() || null }
   } catch (err: any) {
     if (err.code === 1) return { path: null } // cancelled
