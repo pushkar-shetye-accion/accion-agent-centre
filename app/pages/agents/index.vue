@@ -248,7 +248,7 @@ async function useTemplate(templateId: string) {
       </div>
     </div>
 
-    <UModal v-model:open="showCreateModal" :ui="{ content: 'overflow-y-auto' }">
+    <UModal v-model:open="showCreateModal" :ui="{ content: 'overflow-hidden' }">
       <template #content>
         <AgentWizard
           @saved="(a) => { showCreateModal = false; router.push(`/agents/${a.slug}`) }"

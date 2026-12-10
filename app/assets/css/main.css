@@ -922,9 +922,8 @@ html[data-density="compact"] .nav-item {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: transparent;
+  background: var(--scrollbar-thumb);
   border-radius: 3px;
-  transition: background 0.2s;
 }
 
 *:hover> ::-webkit-scrollbar-thumb,

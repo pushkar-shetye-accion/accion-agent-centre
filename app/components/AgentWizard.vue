@@ -95,9 +95,9 @@ function toggleTool(tool: AgentTool) {
 
 
 <template>
-  <div class="flex max-h-[inherit] min-h-0 w-full flex-col overflow-y-auto overscroll-contain bg-overlay">
+  <div class="wizard-sheet bg-overlay">
     <!-- Header with step indicator -->
-    <div class="sticky top-0 z-10 space-y-3 bg-overlay px-6 pt-6 pb-3">
+    <div class="shrink-0 space-y-3 px-6 pt-6 pb-3">
       <div class="flex items-center justify-between">
         <h3 class="text-page-title">New Agent</h3>
         <span class="text-[11px] font-mono text-meta">{{ step }}/{{ totalSteps }}</span>
@@ -112,6 +112,7 @@ function toggleTool(tool: AgentTool) {
       </div>
     </div>
 
+    <div class="wizard-body">
     <!-- Step 1: Name & Purpose -->
     <div v-if="step === 1" class="space-y-4 px-6 py-2">
       <p class="text-[12px] text-label leading-relaxed">
@@ -316,9 +317,10 @@ function toggleTool(tool: AgentTool) {
         </span>
       </div>
     </div>
+    </div>
 
-    <!-- Navigation -->
-    <div class="sticky bottom-0 z-10 mt-2 flex items-center justify-between border-t bg-overlay px-6 py-4" style="border-color: var(--border-subtle);">
+    <!-- Navigation stays put while the step scrolls -->
+    <div class="flex shrink-0 items-center justify-between border-t bg-overlay px-6 py-4" style="border-color: var(--border-subtle);">
       <div>
         <UButton
           v-if="step > 1"
@@ -357,3 +359,34 @@ function toggleTool(tool: AgentTool) {
     </div>
   </div>
 </template>
+
+<style scoped>
+.wizard-sheet {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.wizard-body {
+  min-height: 0;
+  max-height: calc(100vh - 8.5rem);
+  max-height: calc(100dvh - 8.5rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.wizard-body::-webkit-scrollbar {
+  width: 10px;
+}
+
+.wizard-body::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb-hover);
+  border-radius: 5px;
+}
+</style>
