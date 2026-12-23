@@ -162,9 +162,7 @@ useUnsavedChanges(isDirty)
     <!-- Top bar -->
     <div class="shrink-0 flex items-center justify-between px-6 py-3 border-b" style="border-color: var(--border-subtle);">
       <div class="flex items-center gap-3">
-        <NuxtLink to="/mcp" class="p-1 rounded-md hover-bg" style="color: var(--text-tertiary);">
-          <UIcon name="i-lucide-arrow-left" class="size-4" />
-        </NuxtLink>
+        <BackButton to="/mcp" label="Back to MCP servers" />
         <UIcon name="i-lucide-server" class="size-4" style="color: var(--accent);" />
         <h1 class="text-[16px] font-semibold tracking-tight" style="color: var(--text-primary); font-family: var(--font-display);">
           {{ loading ? 'Loading...' : name }}

@@ -98,12 +98,7 @@ if (import.meta.client) {
 
 <template>
   <div>
-    <PageHeader :title="plugin?.name || id">
-      <template #leading>
-        <NuxtLink to="/plugins" class="focus-ring rounded p-1.5 -m-1.5" aria-label="Back to plugins">
-          <UIcon name="i-lucide-arrow-left" class="size-4 text-label" />
-        </NuxtLink>
-      </template>
+    <PageHeader :title="plugin?.name || id" back-to="/plugins" back-label="Back to plugins">
       <template #trailing>
         <div
           class="size-2.5 rounded-full shrink-0"

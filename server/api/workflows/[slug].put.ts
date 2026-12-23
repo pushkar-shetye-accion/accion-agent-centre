@@ -1,7 +1,7 @@
 import { readFile, writeFile, unlink } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { resolveClaudePath } from '../../utils/claudeDir'
-import type { Workflow, WorkflowEdge, WorkflowInputMode } from '~/types'
+import type { Workflow, WorkflowEdge, WorkflowInputMode, WorkflowProjectConfig, WorkflowReviewPolicy } from '~/types'
 
 const INPUT_MODES: WorkflowInputMode[] = ['incoming', 'prompt', 'both', 'instructions']
 
@@ -25,6 +25,51 @@ function readEdges(value: unknown): WorkflowEdge[] | undefined {
     edges.push({ id, source, target })
   }
   return edges
+}
+
+function readProjectConfig(value: unknown): WorkflowProjectConfig | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const raw = value as Record<string, unknown>
+  const out: WorkflowProjectConfig = {}
+  if (typeof raw.projectDir === 'string' && raw.projectDir.trim()) out.projectDir = raw.projectDir.trim()
+  if (typeof raw.projectName === 'string' && raw.projectName.trim()) out.projectName = raw.projectName.trim()
+  if (typeof raw.claudeProjectId === 'string' && raw.claudeProjectId.trim()) out.claudeProjectId = raw.claudeProjectId.trim()
+  if (Array.isArray(raw.projectFolders)) {
+    const folders = raw.projectFolders
+      .filter((item): item is string => typeof item === 'string' && Boolean(item.trim()))
+      .map(item => item.trim())
+    if (folders.length) out.projectFolders = [...new Set(folders)]
+  }
+  if (typeof raw.baseBranch === 'string' && raw.baseBranch.trim()) out.baseBranch = raw.baseBranch.trim()
+  if (typeof raw.testCommand === 'string' && raw.testCommand.trim()) out.testCommand = raw.testCommand.trim()
+  if (typeof raw.lintCommand === 'string' && raw.lintCommand.trim()) out.lintCommand = raw.lintCommand.trim()
+  if (raw.jira && typeof raw.jira === 'object') {
+    const j = raw.jira as Record<string, unknown>
+    out.jira = {
+      enabled: Boolean(j.enabled),
+      ...(typeof j.mcpServer === 'string' && j.mcpServer.trim() ? { mcpServer: j.mcpServer.trim() } : {}),
+      ...(typeof j.projectKey === 'string' && j.projectKey.trim() ? { projectKey: j.projectKey.trim() } : {}),
+      ...(typeof j.defaultIssueKey === 'string' && j.defaultIssueKey.trim() ? { defaultIssueKey: j.defaultIssueKey.trim() } : {}),
+      confirmWrites: j.confirmWrites !== false,
+    }
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+function readReviewPolicy(value: unknown): WorkflowReviewPolicy | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const raw = value as Record<string, unknown>
+  const out: WorkflowReviewPolicy = {}
+  if (raw.defaultMode === 'human' || raw.defaultMode === 'agent' || raw.defaultMode === 'both') {
+    out.defaultMode = raw.defaultMode
+  }
+  if (typeof raw.maxReworkCycles === 'number' && Number.isFinite(raw.maxReworkCycles)) {
+    out.maxReworkCycles = Math.min(5, Math.max(0, Math.round(raw.maxReworkCycles)))
+  }
+  if (typeof raw.strictGates === 'boolean') {
+    out.strictGates = raw.strictGates
+  }
+  return Object.keys(out).length ? out : undefined
 }
 
 function slugify(name: string): string {
@@ -57,6 +102,19 @@ export default defineEventHandler(async (event) => {
     ...(body.defaultInput !== undefined ? { defaultInput: readInputMode(body.defaultInput) ?? 'incoming' } : {}),
     ...(body.lastRunAt !== undefined ? { lastRunAt: body.lastRunAt } : {}),
   }
+
+  if (body.projectConfig !== undefined) {
+    const cleaned = readProjectConfig(body.projectConfig)
+    if (cleaned) updated.projectConfig = cleaned
+    else delete updated.projectConfig
+  }
+
+  if (body.reviewPolicy !== undefined) {
+    const cleaned = readReviewPolicy(body.reviewPolicy)
+    if (cleaned) updated.reviewPolicy = cleaned
+    else delete updated.reviewPolicy
+  }
+
   delete updated.workingDir
 
   let finalSlug = slug

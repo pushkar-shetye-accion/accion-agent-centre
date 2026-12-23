@@ -2,6 +2,8 @@
 defineProps<{
   title: string
   subtitle?: string
+  backTo?: string
+  backLabel?: string
 }>()
 </script>
 
@@ -10,6 +12,7 @@ defineProps<{
     class="min-h-16 flex items-center gap-3 px-6 py-3 shrink-0 sticky top-0 z-10"
     style="border-bottom: 1px solid var(--border-subtle); background: var(--surface-base); backdrop-filter: blur(12px);"
   >
+    <BackButton v-if="backTo" :to="backTo" :label="backLabel || 'Back'" />
     <slot name="leading" />
     <div class="flex-1 min-w-0">
       <h1 class="text-page-title flex items-center gap-2.5">

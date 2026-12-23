@@ -7,8 +7,11 @@ const { agents, fetchAll: fetchAgents } = useAgents();
 const { commands, fetchAll: fetchCommands } = useCommands();
 const { plugins, fetchAll: fetchPlugins } = usePlugins();
 const { skills, fetchAll: fetchSkills } = useSkills();
+const { workflows, fetchAll: fetchWorkflows } = useWorkflows();
 const { imports: githubImports, fetchImports } = useGithubImports();
 const { settings, load: loadSettings } = useSettings();
+const { listAll: listWorkflowRuns } = useWorkflowRuns();
+const workflowRuns = ref<import("~/types").WorkflowRunSummary[]>([]);
 
 const dirInput = ref("");
 const settingDir = ref(false);
@@ -26,6 +29,7 @@ const animatedCounts = reactive({
   agents: 0,
   commands: 0,
   skills: 0,
+  workflows: 0,
   plugins: 0,
 });
 
@@ -51,9 +55,11 @@ onMounted(async () => {
   await Promise.all([
     loadSettings(), 
     fetchPlugins(), 
-    fetchSkills(), 
+    fetchSkills(),
+    fetchWorkflows(),
     fetchImports('skills'),
-    fetchImports('agents')
+    fetchImports('agents'),
+    listWorkflowRuns(20).then((runs) => { workflowRuns.value = runs }).catch(() => { workflowRuns.value = [] }),
   ]);
 
   // Animate counters after data loads
@@ -61,6 +67,7 @@ onMounted(async () => {
     animateCounter(agents.value.length, "agents");
     animateCounter(commands.value.length, "commands");
     animateCounter(skills.value.length, "skills");
+    animateCounter(workflows.value.length, "workflows");
     animateCounter(plugins.value.length, "plugins");
   });
 
@@ -76,6 +83,10 @@ onMounted(async () => {
   watch(
     () => skills.value.length,
     (v) => animateCounter(v, "skills"),
+  );
+  watch(
+    () => workflows.value.length,
+    (v) => animateCounter(v, "workflows"),
   );
   watch(
     () => plugins.value.length,
@@ -98,6 +109,7 @@ async function changeDir() {
       fetchCommands(),
       fetchPlugins(),
       fetchSkills(),
+      fetchWorkflows(),
       loadSettings(),
     ]);
   } finally {
@@ -143,6 +155,7 @@ const hasContent = computed(
     agents.value.length > 0 ||
     commands.value.length > 0 ||
     skills.value.length > 0 ||
+    workflows.value.length > 0 ||
     plugins.value.length > 0,
 );
 
@@ -164,6 +177,12 @@ const statItems = computed(() => [
     to: "/skills",
     count: animatedCounts.skills,
     label: "Skills",
+  },
+  {
+    key: "workflows" as const,
+    to: "/workflows",
+    count: animatedCounts.workflows,
+    label: "Workflows",
   },
   {
     key: "plugins" as const,
@@ -204,6 +223,10 @@ const statItems = computed(() => [
 
     <div v-else class="desk-columns">
       <section>
+        <div v-if="workflowRuns.length" class="desk-block">
+          <WorkflowAttention :runs="workflowRuns" compact />
+        </div>
+
         <div v-if="suggestions.length" class="desk-block">
           <h2>Needs a look <em>{{ suggestions.length }}</em></h2>
           <ol>
@@ -257,6 +280,7 @@ const statItems = computed(() => [
           <h2>Elsewhere</h2>
           <ul class="desk-links">
             <li><NuxtLink to="/workflows">Workflows</NuxtLink></li>
+            <li><NuxtLink to="/workflows/history">Run history</NuxtLink></li>
             <li><NuxtLink to="/graph">Relationship map</NuxtLink></li>
             <li><NuxtLink to="/explore">Templates</NuxtLink></li>
             <li><NuxtLink to="/cli">Terminal</NuxtLink></li>
@@ -326,7 +350,7 @@ const statItems = computed(() => [
 }
 .desk-counts {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
 }
 .desk-count {
   display: flex;

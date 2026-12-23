@@ -19,7 +19,11 @@ useHead({
 
 <template>
   <div class="h-full flex flex-col overflow-hidden">
-    <PageHeader :title="data?.project?.displayName || projectName">
+    <PageHeader
+      :title="data?.project?.displayName || projectName"
+      back-to="/project-artifacts"
+      back-label="Back to artifacts"
+    >
       <template #trailing>
         <span class="text-[12px] text-meta">Project Artifacts</span>
       </template>

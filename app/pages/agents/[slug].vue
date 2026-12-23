@@ -168,12 +168,7 @@ useUnsavedChanges(isDirty)
 
 <template>
   <div class="h-full flex flex-col">
-    <PageHeader :title="frontmatter.name || 'Agent'">
-      <template #leading>
-        <NuxtLink to="/agents" class="focus-ring rounded p-1.5 -m-1.5" aria-label="Back to agents">
-          <UIcon name="i-lucide-arrow-left" class="size-4 text-label" />
-        </NuxtLink>
-      </template>
+    <PageHeader :title="frontmatter.name || 'Agent'" back-to="/agents" back-label="Back to agents">
       <template #subtitle>
         <div v-if="filePath" class="flex items-center gap-1.5 text-[10px] text-meta font-mono max-w-2xl truncate">
           <UIcon name="i-lucide-file-text" class="size-3" />

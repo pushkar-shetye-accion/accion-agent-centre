@@ -128,6 +128,9 @@ const pageLabel = computed(() => {
 
 function isActive(to: string) {
   if (to === '/') return route.path === '/'
+  if (to === '/workflows') {
+    return route.path === '/workflows' || (route.path.startsWith('/workflows/') && !route.path.startsWith('/workflows/history'))
+  }
   // Exact match or sub-route
   return route.path === to || route.path.startsWith(to + '/')
 }

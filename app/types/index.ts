@@ -221,14 +221,91 @@ export type WizardStep = 1 | 2 | 3
 /** What a step is given when it runs. Missing means the workflow default, which is the incoming result. */
 export type WorkflowInputMode = 'incoming' | 'prompt' | 'both' | 'instructions'
 
+export type WorkflowReviewMode = 'human' | 'agent' | 'both'
+export type ReviewVerdict = 'approved' | 'changes_requested' | 'pending'
+
+export interface WorkflowStepReview {
+  /** Mark this step as a formal review gate. */
+  enabled: boolean
+  /** Who approves this gate: human, agent (automated verdict), or both (agent reviews, then human signs off). */
+  mode: WorkflowReviewMode
+  /** Checklist criteria evaluated at this review gate. */
+  criteria?: string[]
+  /** Step ID to loop back to when changes are requested (e.g., an implementation step). */
+  reworkTargetStepId?: string
+  /** Max automated rework loops before pausing for human intervention. Defaults to 2. */
+  maxReworkCycles?: number
+}
+
+export interface WorkflowJiraConfig {
+  enabled: boolean
+  /** MCP server name (e.g. "claude.ai Atlassian MCP" or a local Jira MCP). */
+  mcpServer?: string
+  /** Jira project key (e.g. VE, ENG). */
+  projectKey?: string
+  /** Default issue or epic key for this project. */
+  defaultIssueKey?: string
+  /** Require human confirmation before any Jira write/transition. */
+  confirmWrites?: boolean
+}
+
+export interface ClaudeDesktopFolder {
+  path: string
+  name: string
+  exists: boolean
+}
+
+export interface ClaudeDesktopProject {
+  id: string
+  name: string
+  updatedAt?: string
+  folders: ClaudeDesktopFolder[]
+  links: Array<{ title: string; url: string }>
+  memoryFiles: string[]
+  instructionsPreview?: string
+  source: 'space' | 'project'
+}
+
+export interface WorkflowProjectConfig {
+  /** Target project directory path. */
+  projectDir?: string
+  /** Optional display name for the project. */
+  projectName?: string
+  /** Claude Desktop project id, when the workflow is bound to a Claude project. */
+  claudeProjectId?: string
+  /** Folders that belong to the selected Claude project. */
+  projectFolders?: string[]
+  /** Default git base branch (e.g. main, develop). */
+  baseBranch?: string
+  /** Command used to run automated tests (e.g. bun test). */
+  testCommand?: string
+  /** Command used to run lint/typecheck (e.g. bun run typecheck). */
+  lintCommand?: string
+  /** Jira MCP & skill configuration. */
+  jira?: WorkflowJiraConfig
+}
+
+export interface WorkflowReviewPolicy {
+  /** Default review mode for new review gates. */
+  defaultMode?: WorkflowReviewMode
+  /** Default max automated rework cycles before escalating to human review. */
+  maxReworkCycles?: number
+  /** Require explicit human sign-off before the final release/sync step if any review gate had issues. */
+  strictGates?: boolean
+}
+
 export interface WorkflowStep {
   id: string
   agentSlug: string
   label: string
+  /** Optional SDLC phase tag (e.g. intake, spec, architecture, implementation, review, security, qa, release). */
+  phase?: string
   /** Canvas position. Missing on workflows saved before the graph editor. */
   position?: { x: number; y: number }
   /** Optional instructions sent to this agent ahead of its input. */
   prompt?: string
+  /** Existing skill slugs loaded into this step's context. */
+  skills?: string[]
   /** Overrides the workflow's default input. */
   input?: WorkflowInputMode
   /** Missing follows the workflow. `always` waits for review. `never` continues on its own. */
@@ -241,6 +318,8 @@ export interface WorkflowStep {
   model?: AgentModel
   /** Tool turns for this step. Missing uses 10. */
   maxTurns?: number
+  /** Optional review gate configuration for this step. */
+  review?: WorkflowStepReview
 }
 
 export interface WorkflowEdge {
@@ -260,6 +339,10 @@ export interface Workflow {
   pauseBetweenSteps?: boolean
   /** What a step receives when it does not set its own input. Missing means incoming results. */
   defaultInput?: WorkflowInputMode
+  /** Project-scoped settings (directory, branch, commands, Jira MCP). */
+  projectConfig?: WorkflowProjectConfig
+  /** Workflow-level review system policy. */
+  reviewPolicy?: WorkflowReviewPolicy
   createdAt: string
   lastRunAt?: string
   filePath: string
@@ -272,6 +355,33 @@ export interface WorkflowPayload {
   edges?: WorkflowEdge[]
   pauseBetweenSteps?: boolean
   defaultInput?: WorkflowInputMode
+  projectConfig?: WorkflowProjectConfig
+  reviewPolicy?: WorkflowReviewPolicy
+}
+
+export interface StepReviewRecord {
+  verdict: ReviewVerdict
+  reviewer: 'agent' | 'human' | 'both'
+  feedback?: string
+  cycle: number
+  reviewedAt?: number
+}
+
+export interface StepToolEvent {
+  id?: string
+  toolName: string
+  input?: unknown
+  result?: unknown
+  isError?: boolean
+  elapsed?: number
+  timestamp: number
+}
+
+export interface StepLogEvent {
+  timestamp: number
+  type: 'info' | 'thinking' | 'tool_call' | 'tool_result' | 'review' | 'rework' | 'error'
+  message: string
+  detail?: string
 }
 
 export interface StepExecution {
@@ -279,9 +389,107 @@ export interface StepExecution {
   status: 'pending' | 'running' | 'completed' | 'failed' | 'skipped'
   input: string
   output: string
+  thinking?: string
   error?: string
   startedAt?: number
   completedAt?: number
+  sessionId?: string
+  review?: StepReviewRecord
+  reviewHistory?: readonly StepReviewRecord[]
+  reworkCount?: number
+  skills?: readonly string[]
+  toolCalls?: readonly StepToolEvent[]
+  logs?: readonly StepLogEvent[]
+}
+
+export type WorkflowRunStatus = 'running' | 'paused' | 'completed' | 'failed' | 'cancelled'
+
+export interface WorkflowRunStep extends StepExecution {
+  label: string
+  agentSlug: string
+  phase?: string
+  model?: AgentModel
+  durationMs?: number
+}
+
+export interface WorkflowRun {
+  id: string
+  workflowSlug: string
+  workflowName: string
+  status: WorkflowRunStatus
+  initialPrompt: string
+  projectDir?: string
+  jiraIssueKey?: string
+  automationOverride?: WorkflowAutomationOverride
+  startedAt: string
+  completedAt?: string
+  durationMs?: number
+  notes?: string
+  pinned?: boolean
+  steps: WorkflowRunStep[]
+}
+
+export interface WorkflowRunSummary {
+  id: string
+  workflowSlug: string
+  workflowName: string
+  status: WorkflowRunStatus
+  initialPrompt: string
+  projectDir?: string
+  jiraIssueKey?: string
+  startedAt: string
+  completedAt?: string
+  durationMs?: number
+  notes?: string
+  pinned?: boolean
+  attention?: boolean
+  stepCounts: {
+    total: number
+    completed: number
+    failed: number
+    skipped: number
+    running: number
+    pending: number
+  }
+  reviewSummary: {
+    approved: number
+    changesRequested: number
+  }
+  totalToolCalls: number
+  totalReworks: number
+}
+
+export type WorkflowAutomationOverride = 'workflow' | 'step-by-step' | 'auto-except-gates'
+
+export interface WorkflowRunOptions {
+  projectDir?: string
+  projectName?: string
+  claudeProjectId?: string
+  projectFolders?: string[]
+  jiraIssueKey?: string
+  automationOverride?: WorkflowAutomationOverride
+  startAtStepId?: string
+}
+
+export interface WorkflowPreflightIssue {
+  severity: 'error' | 'warning'
+  message: string
+  stepId?: string
+}
+
+export interface JiraMcpServerInfo {
+  name: string
+  source: 'global' | 'project' | 'claude-remote' | 'plugin'
+  url?: string
+  status: 'connected' | 'needs-auth' | 'configured' | 'error'
+}
+
+export interface JiraMcpStatus {
+  available: boolean
+  preferredMcpServer: string | null
+  servers: JiraMcpServerInfo[]
+  hasNpiJiraSkill: boolean
+  hasJiraCliConfig: boolean
 }
 
 // ── Output Styles ─────────────────────────────────────

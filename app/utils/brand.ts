@@ -36,6 +36,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Dashboard', icon: ENTITY_ICONS.dashboard, to: '/' },
       { label: 'Agents', icon: ENTITY_ICONS.agent, to: '/agents' },
       { label: 'Workflows', icon: ENTITY_ICONS.workflow, to: '/workflows' },
+      { label: 'Run History', icon: 'i-lucide-history', to: '/workflows/history' },
       { label: 'Commands', icon: ENTITY_ICONS.command, to: '/commands' },
       { label: 'Skills', icon: ENTITY_ICONS.skill, to: '/skills' },
     ],

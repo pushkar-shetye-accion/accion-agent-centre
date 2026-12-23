@@ -1427,13 +1427,7 @@ function handleClosePreview() {
         <template v-else>
         <!-- Config Header -->
         <div class="shrink-0 border-b h-14 flex items-center gap-3 px-4" style="border-color: var(--border-subtle); background: var(--surface-base);">
-          <button
-            class="p-1.5 rounded-lg hover-bg transition-all"
-            style="background: var(--surface-raised);"
-            @click="closeConfigPanel"
-          >
-            <UIcon name="i-lucide-arrow-left" class="size-4" style="color: var(--text-secondary);" />
-          </button>
+          <BackButton label="Back to project" @click="closeConfigPanel" />
           <UIcon
             :name="activeConfigPanel === 'claude-md' ? 'i-lucide-file-text' : 'i-lucide-palette'"
             class="size-4"

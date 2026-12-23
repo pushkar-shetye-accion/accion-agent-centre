@@ -148,12 +148,7 @@ useUnsavedChanges(isDirty)
 
 <template>
   <div class="h-full flex flex-col">
-    <PageHeader :title="command?.frontmatter.name || slug">
-      <template #leading>
-        <NuxtLink to="/commands" class="focus-ring rounded p-1.5 -m-1.5" aria-label="Back to commands">
-          <UIcon name="i-lucide-arrow-left" class="size-4 text-label" />
-        </NuxtLink>
-      </template>
+    <PageHeader :title="command?.frontmatter.name || slug" back-to="/commands" back-label="Back to commands">
       <template #trailing>
         <span
           v-if="command"

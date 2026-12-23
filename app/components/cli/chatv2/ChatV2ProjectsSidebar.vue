@@ -386,15 +386,11 @@ function confirmDelete() {
     <div class="shrink-0 px-3 min-h-[3.5rem] border-b flex flex-wrap items-center gap-2 py-2" style="border-color: var(--border-subtle);">
       <template v-if="!collapsed">
         <!-- Back button when viewing sessions -->
-        <button
+        <BackButton
           v-if="viewMode === 'sessions'"
-          class="p-1.5 rounded-lg hover-bg transition-all shrink-0"
-          style="background: var(--surface-raised);"
+          label="Back to projects"
           @click="goBackToProjects"
-          title="Back to projects"
-        >
-          <UIcon name="i-lucide-arrow-left" class="size-4" style="color: var(--text-secondary);" />
-        </button>
+        />
 
         <div class="flex-1 min-w-0 flex flex-col justify-center">
           <h3
