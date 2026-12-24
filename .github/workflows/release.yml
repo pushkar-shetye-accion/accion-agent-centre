@@ -61,7 +61,7 @@ jobs:
           releaseBody: |
             Installers for Accion Agent Manager.
 
-            - macOS Apple Silicon: the .dmg
+            - macOS Apple Silicon: the .dmg, or the .app.tar.gz archive
             - Windows 64-bit: the .exe installer
             - Linux 64-bit: the .deb or the .AppImage
 
@@ -70,3 +70,20 @@ jobs:
             xattr -dr com.apple.quarantine "/Applications/Accion Agent Manager.app"
 
             The window uses the system webview. The server runs on your computer and stops when you quit the app.
+
+  require-macos-assets:
+    needs: publish
+    if: always()
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+    steps:
+      - name: Require the macOS DMG and app archive
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          assets="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          printf '%s\n' "$assets"
+          printf '%s\n' "$assets" | grep -Eq '\.dmg$'
+          printf '%s\n' "$assets" | grep -Eq '\.app\.tar\.gz$'

@@ -77,7 +77,7 @@ bun run desktop:build   # Installer for this operating system
 
 `bun run desktop` reuses a dev server that is already listening on port 3030. Quit any extra dev server before starting it, so only one Nuxt process is running.
 
-`bun run desktop:build` produces the installer for the machine you build on. On macOS that is an `.app` and a `.dmg` under `src-tauri/target/release/bundle/`. Windows and Linux installers are built on those systems, because the terminal native module is platform-specific.
+`bun run desktop:build` produces the installer for the machine you build on. On macOS that is an `.app` and a `.dmg` under `src-tauri/target/release/bundle/`. Tagged releases also publish the macOS `.dmg` and `.app.tar.gz`. Windows and Linux installers are built on those systems, because the terminal native module is platform-specific.
 
 The installed app is the release window plus one Node server. The dev compiler, live reload, and DevTools are not in the installer. Closing the window stops the server.
 
